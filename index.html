@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lote Certo Veículos</title>
+<meta name="claude:search" content="Protótipo de site de estoque para uma loja que revende carros comprados em leilão. O visitante filtra os carros por marca, tipo e preço, abre a ficha de cada um com origem do leilão e laudo cautelar e chama a loja no WhatsApp com a mensagem pronta. Visual de vitrine de concessionária, com etiquetas no estilo de placa Mercosul.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday shop window, practical and trustworthy
+   IDEA the dealer's yard: each car parked with a Mercosul-style lot plate and its windshield price
+   PICTURE the stock grid itself, every car drawn in its own paint colour on a pale yard ground
+   COLOUR white ground, Mercosul blue band and plates, ink black, WhatsApp green only on the call button
+   TYPE Barlow Condensed for names, plates and prices + Barlow for text
+   LAYOUT blue band with name and search, filters, 3-4 column grid; phone: one column, filters wrap */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1117);--ink:light-dark(#111418,#eef1f5);--muted:light-dark(#5a6371,#9ba5b3);--blue:light-dark(#1f3f9a,#5a7fe0);--band:light-dark(#1f3f9a,#14234f);--yard:light-dark(#eef2f8,#171d29);--line:light-dark(#dde3ec,#283142);--card:light-dark(#ffffff,#131824);--zap:#17834a;--warn:light-dark(#9a4a06,#f0a050);--ok:light-dark(#17834a,#4cc283)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+.logo{font:700 24px/1 "Barlow Condensed",sans-serif;text-decoration:none;display:flex;align-items:center;gap:10px}
+.logo i{display:inline-block;width:30px;height:22px;border:2px solid var(--blue);border-top-width:7px;border-radius:3px}
+nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap;align-items:center}
+nav .links a{text-decoration:none;color:var(--muted);font-weight:500}
+nav .links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.zap{background:var(--zap);border-color:var(--zap);color:#fff}
+.btn.zap:hover{filter:brightness(1.08)}
+nav .links .btn.zap{color:#fff}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.chip:focus-visible,.car:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hero{background:var(--band);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.hero h1{font:700 clamp(36px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.hero p{margin:0;font-size:17px;color:#dbe3f7;max-width:56ch}
+.search{display:flex;flex-direction:column;gap:6px}
+.search label{font-weight:600;color:#dbe3f7}
+.search input{height:50px;border-radius:8px;border:0;padding:0 16px;font:16px Barlow,sans-serif;width:100%;background:#fff;color:#111418}
+.filters{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding:18px 0 22px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Barlow,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+select{height:42px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px Barlow,sans-serif;padding:0 10px}
+input[type=range]{width:180px;accent-color:var(--blue);height:42px}
+.count{margin-left:auto;color:var(--muted);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px}
+.car{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);cursor:pointer;text-align:left;padding:0;color:inherit;font:inherit}
+.car:hover{border-color:var(--muted)}
+.pic{position:relative;background:var(--yard);aspect-ratio:16/9;display:grid;place-items:center}
+.pic svg{width:92%;height:auto}
+.plate{position:absolute;left:12px;top:10px;background:#fff;color:#111;border:1.5px solid #111;border-radius:4px;font:700 14px/1 "Barlow Condensed",sans-serif;padding:0;overflow:hidden;min-width:78px;text-align:center}
+.plate b{display:block;background:#1f3f9a;color:#fff;font:600 9px/1 Barlow,sans-serif;padding:2px 6px}
+.plate span{display:block;padding:3px 8px 4px;letter-spacing:.04em}
+.sold{position:absolute;top:14px;right:-34px;transform:rotate(35deg);background:#c8102e;color:#fff;font:700 15px "Barlow Condensed",sans-serif;padding:4px 44px}
+.car.is-sold .pic svg{opacity:.55}
+.info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.name{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.ver{color:var(--muted);font-size:15px;margin:0}
+.specs{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:15px;color:var(--muted)}
+.specs span{white-space:nowrap}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.tag{font-size:13px;font-weight:600;padding:3px 8px;border-radius:4px;background:var(--yard);color:var(--ink);white-space:nowrap}
+.tag.ok{color:var(--ok)}
+.tag.warn{color:var(--warn)}
+.price{font:700 30px/1 "Barlow Condensed",sans-serif;margin-top:auto;padding-top:10px;white-space:nowrap}
+.empty{padding:48px 0;text-align:center;color:var(--muted)}
+h2{font:700 clamp(30px,3.5vw,40px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 20px;letter-spacing:-.01em}
+.how{background:var(--yard)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.step h3{font:700 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 6px}
+.step p{margin:0;color:var(--muted);font-size:15px}
+.step svg{width:44px;height:44px;margin-bottom:8px}
+.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px 48px}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{font-weight:600;cursor:pointer;font-size:17px}
+details p{margin:8px 0 0;color:var(--muted);max-width:68ch}
+footer{background:var(--band);color:#dbe3f7}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}
+footer strong{color:#fff;font:700 22px "Barlow Condensed",sans-serif}
+.note{font-size:13px;color:var(--muted);margin-top:16px}
+footer .note{color:#b9c6ea;width:100%;margin:0}
+dialog{border:0;border-radius:14px;padding:0;max-width:760px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,22,.6)}
+.dlg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.dlg .pic{aspect-ratio:auto;min-height:100%}
+.dlg .body{padding:22px}
+.dlg dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:14px 0;font-size:15px}
+.dlg dt{color:var(--muted)}
+.dlg dd{margin:0;font-weight:500}
+.close{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:22px;border:0;background:var(--card);color:var(--ink);font-size:24px;cursor:pointer}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.faq{grid-template-columns:minmax(0,1fr)}.dlg{grid-template-columns:minmax(0,1fr)}.dlg .pic{aspect-ratio:16/9}}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}nav .links a:not(.btn){display:none}.count{margin-left:0;width:100%}input[type=range]{width:150px}}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="#estoque"><i></i>Lote Certo Veículos</a>
+  <div class="links">
+    <a href="#estoque">Estoque</a>
+    <a href="#como-funciona">Como funciona</a>
+    <a href="#duvidas">Dúvidas</a>
+    <a class="btn zap" id="navZap" href="#">Chamar no WhatsApp</a>
+  </div>
+</nav>
+
+<header class="hero band">
+  <div class="wrap">
+    <div>
+      <h1>Carros de leilão com a ficha completa</h1>
+      <p id="lead">Cada carro mostra de onde veio, o resultado do laudo cautelar e a situação do documento. Gostou de algum? Chame no WhatsApp direto pela ficha.</p>
+    </div>
+    <div class="search">
+      <label for="q">Buscar no estoque</label>
+      <input id="q" type="search" placeholder="Ex.: Onix, SUV, 2021" autocomplete="off">
+    </div>
+  </div>
+</header>
+
+<main id="estoque" class="band" style="padding-top:8px">
+  <div class="wrap">
+    <div class="filters">
+      <div class="chips" id="tipos" role="group" aria-label="Tipo de carro"></div>
+      <label class="field" for="marca">Marca
+        <select id="marca"><option value="">Todas</option></select>
+      </label>
+      <label class="field" for="preco">Até <strong id="precoTxt" style="color:var(--ink)"></strong>
+        <input id="preco" type="range" min="40000" max="90000" step="5000" value="90000">
+      </label>
+      <label class="field" for="ordem">Ordenar
+        <select id="ordem">
+          <option value="rec">Mais recentes</option>
+          <option value="menor">Menor preço</option>
+          <option value="maior">Maior preço</option>
+          <option value="km">Menor km</option>
+        </select>
+      </label>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="note">Loja, carros, preços e fichas de exemplo, só para demonstração.</p>
+  </div>
+</main>
+
+<section id="como-funciona" class="band how">
+  <div class="wrap">
+    <h2>Como funciona a compra</h2>
+    <div class="steps">
+      <div class="step"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="4" y="10" width="36" height="24" rx="4" fill="none" stroke="var(--blue)" stroke-width="2.5"/><path d="M12 22h20M12 28h12" stroke="var(--blue)" stroke-width="2.5"/></svg><h3>Escolha pela ficha</h3><p>Veja origem do leilão, laudo cautelar, km e documento antes de chamar.</p></div>
+      <div class="step"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M8 34l3-8a14 14 0 1 1 5 5z" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/></svg><h3>Chame no WhatsApp</h3><p>A mensagem já vai com o nome do carro. Tire dúvidas e peça mais fotos.</p></div>
+      <div class="step"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M6 30v-6l5-8h18l6 8h3v6z" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="14" cy="31" r="4" fill="var(--blue)"/><circle cx="31" cy="31" r="4" fill="var(--blue)"/></svg><h3>Veja o carro</h3><p>Agende uma visita para conhecer e testar o carro pessoalmente.</p></div>
+      <div class="step"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="10" y="6" width="24" height="32" rx="3" fill="none" stroke="var(--blue)" stroke-width="2.5"/><path d="M16 22l4 4 8-9" fill="none" stroke="var(--blue)" stroke-width="2.5"/></svg><h3>Feche com segurança</h3><p>Pagamento à vista ou financiado e transferência do documento com a loja.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="duvidas" class="band">
+  <div class="wrap faq">
+    <h2>Dúvidas sobre carro de leilão</h2>
+    <div>
+      <details open><summary>Carro de leilão é seguro?</summary><p>Depende da origem. Carros recuperados de financiamento ou vindos de frotas costumam ter só desgaste de uso. Por isso cada ficha informa a origem e o resultado do laudo cautelar.</p></details>
+      <details><summary>O que é o laudo cautelar?</summary><p>É uma vistoria que confere chassi, motor, estrutura e histórico do carro, e aponta se houve batida grave ou adulteração.</p></details>
+      <details><summary>Dá para financiar?</summary><p>Sim, na maioria dos casos. Alguns bancos pedem uma entrada maior para carro com passagem por leilão. Pergunte no WhatsApp para fazer a simulação.</p></details>
+      <details><summary>O seguro fica mais caro?</summary><p>Algumas seguradoras cobram mais ou recusam carros de leilão de seguradora. Carros recuperados de financiamento normalmente são aceitos sem problema. Vale cotar antes de fechar.</p></details>
+      <details><summary>O carro desvaloriza na revenda?</summary><p>Em geral, sim, um pouco. Em compensação, o preço de compra já é abaixo da tabela.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <strong>Lote Certo Veículos</strong>
+    <span>Rio de Janeiro, RJ</span>
+    <span>Atendimento de segunda a sábado, das 9h às 18h</span>
+    <a class="btn zap" id="footZap" href="#">Chamar no WhatsApp</a>
+    <p class="note">Site de demonstração. Nome da loja, carros e preços de exemplo.</p>
+  </div>
+</footer>
+
+<dialog id="dlg" aria-label="Ficha do carro"></dialog>
+
+<script>
+{
+  // Número de WhatsApp da loja com DDI e DDD, só dígitos. Ex.: 5521999999999
+  const ZAP = '';
+  const cars = [
+    {id:'0423', marca:'Chevrolet', modelo:'Onix', ver:'1.0 LT manual', ano:'2021/2021', km:58200, preco:52900, tipo:'Hatch', cor:'#b9bec6', corNome:'Prata', comb:'Flex', origem:'Recuperado de financiamento', laudo:'Aprovado', doc:'Pronto para transferência', ipva:'2026 pago', entrada:20},
+    {id:'0419', marca:'Volkswagen', modelo:'T-Cross', ver:'200 TSI automático', ano:'2021/2021', km:61900, preco:89900, tipo:'SUV', cor:'#2b4f8c', corNome:'Azul', comb:'Flex', origem:'Frota de empresa', laudo:'Aprovado', doc:'Pronto para transferência', ipva:'2026 pago', entrada:19},
+    {id:'0417', marca:'Hyundai', modelo:'HB20S', ver:'1.0 Comfort', ano:'2022/2022', km:44100, preco:61900, tipo:'Sedã', cor:'#6b7078', corNome:'Cinza', comb:'Flex', origem:'Recuperado de financiamento', laudo:'Aprovado', doc:'Pronto para transferência', ipva:'2026 pago', entrada:18},
+    {id:'0412', marca:'Fiat', modelo:'Strada', ver:'Freedom 1.3 cabine dupla', ano:'2021/2022', km:74800, preco:79900, tipo:'Picape', cor:'#f2f2ef', corNome:'Branco', comb:'Flex', origem:'Frota de empresa', laudo:'Aprovado', doc:'Pronto para transferência', ipva:'2026 pago', entrada:15},
+    {id:'0408', marca:'Toyota', modelo:'Corolla', ver:'XEi 2.0 automático', ano:'2019/2019', km:88300, preco:84500, tipo:'Sedã', cor:'#1d1f24', corNome:'Preto', comb:'Flex', origem:'Recuperado de financiamento', laudo:'Aprovado', doc:'Pronto para transferência', ipva:'2026 pago', entrada:12},
+    {id:'0405', marca:'Jeep', modelo:'Renegade', ver:'Longitude 1.8 automático', ano:'2019/2019', km:81500, preco:72900, tipo:'SUV', cor:'#b3262d', corNome:'Vermelho', comb:'Flex', origem:'Seguradora (pequena monta)', laudo:'Aprovado com apontamento: reparo no para-choque dianteiro', doc:'Pronto para transferência', ipva:'2026 pago', entrada:10},
+    {id:'0401', marca:'Fiat', modelo:'Argo', ver:'Drive 1.3', ano:'2020/2020', km:70600, preco:47500, tipo:'Hatch', cor:'#f2f2ef', corNome:'Branco', comb:'Flex', origem:'Frota de locadora', laudo:'Aprovado', doc:'Pronto para transferência', ipva:'2026 pago', entrada:8},
+    {id:'0396', marca:'Renault', modelo:'Kwid', ver:'Zen 1.0', ano:'2022/2022', km:38900, preco:41900, tipo:'Hatch', cor:'#d0532b', corNome:'Laranja', comb:'Flex', origem:'Frota de locadora', laudo:'Aprovado', doc:'Pronto para transferência', ipva:'2026 pago', entrada:5, vendido:true}
+  ];
+  const shapes = {
+    'Hatch': {b:'M22 96V82Q24 72 40 70L96 64Q120 42 150 38H238Q262 40 278 62Q296 66 298 80V96Z', w:'M110 64Q128 46 152 43H234Q250 46 262 64Z', p:186, wh:[80,240]},
+    'Sedã': {b:'M14 96V82Q16 72 34 70L92 64Q116 42 146 38H206Q230 40 248 62L290 66Q304 70 306 82V96Z', w:'M106 64Q124 46 148 43H204Q222 45 236 64Z', p:172, wh:[78,250]},
+    'SUV': {b:'M18 98V76Q20 66 36 64L84 60Q100 34 128 30H246Q266 31 280 54Q300 58 302 74V98Z', w:'M98 60Q112 40 132 37H242Q258 39 268 60Z', p:184, wh:[82,246]},
+    'Picape': {b:'M14 98V78Q16 68 32 66L80 62Q98 38 124 34H170Q180 35 184 62H300Q306 64 306 74V98Z', w:'M94 62Q108 42 128 40H166Q172 42 174 62Z', p:134, wh:[76,254]}
+  };
+  const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+  const kmf = n => n.toLocaleString('pt-BR') + ' km';
+  const zapLink = msg => 'https://wa.me/' + ZAP + '?text=' + encodeURIComponent(msg);
+  const carSvg = c => {
+    const s = shapes[c.tipo];
+    const wheel = x => `<circle cx="${x}" cy="98" r="21" fill="#16181c"/><circle cx="${x}" cy="98" r="10" fill="#9aa1ab"/><circle cx="${x}" cy="98" r="3" fill="#16181c"/>`;
+    return `<svg viewBox="0 0 320 130" aria-hidden="true"><ellipse cx="160" cy="118" rx="150" ry="8" fill="#000" opacity=".12"/><path d="${s.b}" fill="${c.cor}" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/><path d="${s.b}" fill="url(#shade)"/><path d="${s.w}" fill="#2a3442"/><path d="${s.w}" fill="url(#glass)"/><line x1="${s.p}" y1="40" x2="${s.p}" y2="66" stroke="${c.cor}" stroke-width="5"/><path d="M40 76H290" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/>${s.wh.map(wheel).join('')}</svg>`;
+  };
+  const defs = `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fb4cf" stop-opacity=".55"/><stop offset=".6" stop-color="#9fb4cf" stop-opacity="0"/></linearGradient></defs></svg>`;
+  document.body.insertAdjacentHTML('afterbegin', defs);
+  const plate = c => `<div class="plate"><b>BRASIL</b><span>LOTE ${c.id}</span></div>`;
+  const laudoTag = c => c.laudo === 'Aprovado' ? '<span class="tag ok">Laudo aprovado</span>' : '<span class="tag warn">Laudo com apontamento</span>';
+
+  const state = {tipo:'', marca:'', preco:90000, ordem:'rec', q:''};
+  const tipos = ['', 'Hatch', 'Sedã', 'SUV', 'Picape'];
+  const $ = id => document.getElementById(id);
+  $('tipos').innerHTML = tipos.map(t => `<button class="chip" data-t="${t}" aria-pressed="${t === ''}">${t || 'Todos'}</button>`).join('');
+  [...new Set(cars.map(c => c.marca))].sort().forEach(m => $('marca').insertAdjacentHTML('beforeend', `<option>${m}</option>`));
+
+  const render = () => {
+    const q = state.q.trim().toLowerCase();
+    let list = cars.filter(c => (!state.tipo || c.tipo === state.tipo) && (!state.marca || c.marca === state.marca) && c.preco <= state.preco
+      && (!q || `${c.marca} ${c.modelo} ${c.ver} ${c.tipo} ${c.ano} ${c.corNome}`.toLowerCase().includes(q)));
+    const sorters = {rec:(a,b)=>b.entrada-a.entrada, menor:(a,b)=>a.preco-b.preco, maior:(a,b)=>b.preco-a.preco, km:(a,b)=>a.km-b.km};
+    list.sort(sorters[state.ordem]);
+    list.sort((a,b) => (a.vendido?1:0) - (b.vendido?1:0));
+    const disp = list.filter(c => !c.vendido).length;
+    $('count').textContent = `${disp} ${disp === 1 ? 'carro disponível' : 'carros disponíveis'}`;
+    $('precoTxt').textContent = brl(state.preco);
+    $('grid').innerHTML = list.length ? list.map(c => `
+      <button class="car${c.vendido ? ' is-sold' : ''}" data-id="${c.id}" aria-label="${c.marca} ${c.modelo} ${c.ano}, ${brl(c.preco)}">
+        <div class="pic">${carSvg(c)}${plate(c)}${c.vendido ? '<span class="sold">Vendido</span>' : ''}</div>
+        <div class="info">
+          <p class="name">${c.marca} ${c.modelo}</p>
+          <p class="ver">${c.ver}</p>
+          <div class="specs"><span>${c.ano}</span><span>${kmf(c.km)}</span><span>${c.corNome}</span></div>
+          <div class="tags"><span class="tag">${c.origem}</span>${laudoTag(c)}</div>
+          <div class="price">${c.vendido ? 'Vendido' : brl(c.preco)}</div>
+        </div>
+      </button>`).join('') : '<p class="empty">Nenhum carro com esses filtros. Tente aumentar o preço ou trocar o tipo.</p>';
+  };
+
+  const open = id => {
+    const c = cars.find(x => x.id === id);
+    const msg = `Olá! Vi no site o ${c.marca} ${c.modelo} ${c.ver} ${c.ano} (lote ${c.id}) por ${brl(c.preco)}. Ainda está disponível?`;
+    $('dlg').innerHTML = `<div class="dlg">
+      <div class="pic">${carSvg(c)}${plate(c)}${c.vendido ? '<span class="sold">Vendido</span>' : ''}</div>
+      <div class="body">
+        <p class="name" style="font-size:28px">${c.marca} ${c.modelo}</p>
+        <p class="ver">${c.ver}</p>
+        <div class="price" style="padding-top:12px">${c.vendido ? 'Vendido' : brl(c.preco)}</div>
+        <dl>
+          <dt>Ano</dt><dd>${c.ano}</dd>
+          <dt>Quilometragem</dt><dd>${kmf(c.km)}</dd>
+          <dt>Cor</dt><dd>${c.corNome}</dd>
+          <dt>Combustível</dt><dd>${c.comb}</dd>
+          <dt>Origem</dt><dd>${c.origem}</dd>
+          <dt>Laudo cautelar</dt><dd>${c.laudo}</dd>
+          <dt>Documento</dt><dd>${c.doc}</dd>
+          <dt>IPVA</dt><dd>${c.ipva}</dd>
+        </dl>
+        <div class="acts">${c.vendido ? '<a class="btn zap" href="' + zapLink('Olá! Vi no site que o ' + c.marca + ' ' + c.modelo + ' foi vendido. Tem algum parecido?') + '">Procurar um parecido</a>' : '<a class="btn zap" href="' + zapLink(msg) + '">Tenho interesse</a>'}<button class="btn" id="fechar">Voltar ao estoque</button></div>
+      </div>
+      <button class="close" id="x" aria-label="Fechar">&times;</button>
+    </div>`;
+    $('dlg').showModal();
+    $('fechar').onclick = () => $('dlg').close();
+    $('x').onclick = () => $('dlg').close();
+  };
+
+  $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+  $('grid').addEventListener('click', e => { const b = e.target.closest('.car'); if (b) open(b.dataset.id); });
+  $('tipos').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    state.tipo = b.dataset.t;
+    document.querySelectorAll('#tipos .chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  });
+  $('marca').addEventListener('change', e => { state.marca = e.target.value; render(); });
+  $('preco').addEventListener('input', e => { state.preco = +e.target.value; render(); });
+  $('ordem').addEventListener('change', e => { state.ordem = e.target.value; render(); });
+  $('q').addEventListener('input', e => { state.q = e.target.value; render(); });
+  const geral = zapLink('Olá! Vi o estoque no site e queria tirar uma dúvida.');
+  $('navZap').href = geral; $('footZap').href = geral;
+  render();
+}
+</script>
+</body>
+</html>
